@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Ramadhan - SDN Pagowan 02</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    animation: {
+                        'fadeIn': 'fadeIn 0.5s ease-out forwards',
+                        'marquee': 'marquee 15s linear infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        marquee: {
+                            '0%': { transform: 'translateX(100%)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap');
+        
+        :root {
+            --primary: #10b981;
+            --primary-dark: #065f46;
+            --accent: #fbbf24;
+        }
+
+        body {
+            transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s;
+            min-height: 100vh;
+        }
+
+        .dark body {
+            background-color: #020617;
+            background-image: radial-gradient(circle at top right, #064e3b 0%, transparent 35%),
+                              radial-gradient(circle at bottom left, #1e1b4b 0%, transparent 35%);
+            color: #f8fafc;
+        }
+
+        .light body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(circle at top right, #d1fae5 0%, transparent 25%);
+            color: #0f172a;
+        }
+
+        .card-glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark .card-glass {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.4);
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .arabic-text {
+            direction: rtl;
+            font-family: 'Amiri', serif;
+            font-size: 2rem;
+            line-height: 4rem;
+            text-align: right;
+        }
+
+        .floating {
+            animation: float 5s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-25px) rotate(1deg); }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+        }
+        
+        .dark .glow-text {
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.8), 0 0 25px rgba(16, 185, 129, 0.4);
+        }
+
+        /* SIMULASI DARK MODE UNTUK GOOGLE FORM */
+        .form-wrapper {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 250px);
+            min-height: 500px;
+            border-radius: 2.5rem;
+            overflow: hidden;
+            background: white; /* Default light */
+            transition: background 0.5s ease;
+        }
+
+        .dark .form-wrapper {
+            background: #1e1e1e; /* Background gelap saat dark mode */
+        }
+
+        /* Filter untuk membalikkan warna Google Form agar jadi gelap */
+        .dark .form-wrapper iframe {
+            filter: invert(90%) hue-rotate(180deg) brightness(1.1) contrast(1.1);
+            background: transparent;
+        }
+
+        .holiday {
+            background: #ef4444 !important;
+            color: white !important;
+            font-weight: 800 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .menu-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .menu-card:hover {
+            transform: translateY(-12px);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Header & Theme Toggle -->
+    <header class="fixed top-0 left-0 w-full p-4 flex justify-between items-center z-50">
+        <div class="flex items-center gap-3 bg-white/10 dark:bg-black/40 backdrop-blur-xl p-1.5 pr-6 rounded-full border border-white/20 shadow-lg overflow-hidden max-w-[280px] sm:max-w-md lg:max-w-lg transition-all duration-500">
+            <div class="w-10 h-10 flex-shrink-0 bg-emerald-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                <i class="fas fa-mosque text-xl"></i>
+            </div>
+            <div class="overflow-hidden whitespace-nowrap relative w-full">
+                <div class="inline-block animate-marquee text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 glow-text">
+                    Siswa-siswi SDN Pagowan 02 Berakhlakul Karimah dan Berprestasi &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                    Siswa-siswi SDN Pagowan 02 Berakhlakul Karimah dan Berprestasi
+                </div>
+            </div>
+        </div>
+
+        <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-gray-100 dark:border-gray-700 hover:rotate-12 transition-all">
+            <i id="theme-icon" class="fas fa-sun text-amber-500 text-xl"></i>
+        </button>
+    </header>
+
+    <main class="pt-28 pb-12 px-4 md:px-8 flex flex-col items-center max-w-7xl mx-auto">
+        
+        <!-- PAGE 1: OPENING -->
+        <section id="page-login" class="page active w-full max-w-2xl text-center">
+            <div class="card-glass p-10 md:p-20 rounded-[4rem] relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2.5 bg-gradient-to-r from-emerald-400 via-amber-400 to-teal-600"></div>
+                
+                <div class="mb-14 floating inline-block">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-emerald-500 blur-[100px] opacity-30"></div>
+                        <svg class="w-40 h-40 md:w-56 md:h-56 mx-auto text-emerald-600 dark:text-emerald-400 relative" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                            <path d="M22 10v3c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1v-3c0-4.4 3.6-8 8-8h4c4.4 0 8 3.6 8 8z"/>
+                            <path d="M12 2v4M8 3v2M16 3v2M12 14v8M8 22h8"/>
+                            <circle cx="12" cy="10" r="3"/>
+                            <path d="M17 18a5 5 0 0 0-10 0"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <h2 class="text-xs md:text-sm font-black uppercase tracking-[0.6em] text-emerald-600 mb-6 uppercase">PAGOWAN PASRUJAMBE</h2>
+                <h1 class="text-3xl md:text-5xl font-black text-slate-900 dark:text-white leading-tight mb-8">
+                    Selamat Datang <br> 
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400">Siswa Hebat</span>
+                </h1>
+                
+                <p class="text-slate-600 dark:text-slate-400 mb-14 max-w-sm mx-auto text-sm md:text-base font-semibold leading-relaxed">
+                    Aplikasi Monitoring Kegiatan Ramadhan <br> <span class="text-emerald-600">SDN Pagowan 02</span>
+                </p>
+
+                <button onclick="handleStart()" class="btn-gradient w-full md:w-auto px-20 py-5 rounded-[2.5rem] font-black text-lg flex items-center justify-center gap-5 mx-auto shadow-2xl tracking-[0.2em] transition-all">
+                    LANJUT <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- PAGE 2: DASHBOARD -->
+        <section id="page-dashboard" class="page w-full max-w-5xl">
+            <div class="mb-14 flex flex-col md:flex-row md:items-center justify-between gap-6 px-4">
+                <div>
+                    <p class="text-xs font-black text-emerald-600 uppercase tracking-[0.3em] mb-3 uppercase">MARHABAN YA RAMADHAN</p>
+                    <h1 class="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight" id="display-nama">Siswa SDN Pagowan 02</h1>
+                </div>
+                <div class="flex items-center gap-4 bg-white/40 dark:bg-slate-800/40 backdrop-blur-2xl p-4 rounded-[2.5rem] border border-white/20 shadow-2xl">
+                    <div class="w-16 h-16 rounded-[1.5rem] bg-emerald-500 flex items-center justify-center text-white shadow-xl shadow-emerald-500/20 transition-transform hover:scale-105">
+                        <i class="fas fa-user-graduate text-3xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10 px-2">
+                <!-- Menu 1 -->
+                <button onclick="showPage('page-kegiatan')" class="menu-card card-glass p-10 md:p-12 rounded-[3.5rem] flex flex-col items-center text-center group">
+                    <div class="w-24 h-24 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mb-8 shadow-inner transition-all group-hover:scale-110">
+                        <i class="fas fa-calendar-check text-blue-600 dark:text-blue-400 text-4xl"></i>
+                    </div>
+                    <span class="font-black text-xs md:text-sm uppercase tracking-widest text-slate-900 dark:text-white">Isi Kegiatan</span>
+                </button>
+                <!-- Menu 2 -->
+                <button onclick="showPage('page-materi')" class="menu-card card-glass p-10 md:p-12 rounded-[3.5rem] flex flex-col items-center text-center group">
+                    <div class="w-24 h-24 bg-amber-50 dark:bg-amber-900/20 rounded-full flex items-center justify-center mb-8 shadow-inner transition-all group-hover:scale-110">
+                        <i class="fas fa-book-open text-amber-600 dark:text-amber-400 text-4xl"></i>
+                    </div>
+                    <span class="font-black text-xs md:text-sm uppercase tracking-widest text-slate-900 dark:text-white">Materi</span>
+                </button>
+                <!-- Menu 3 -->
+                <button onclick="showPage('page-kalender')" class="menu-card card-glass p-10 md:p-12 rounded-[3.5rem] flex flex-col items-center text-center group">
+                    <div class="w-24 h-24 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-8 shadow-inner transition-all group-hover:scale-110">
+                        <i class="fas fa-th-large text-emerald-600 dark:text-emerald-400 text-4xl"></i>
+                    </div>
+                    <span class="font-black text-xs md:text-sm uppercase tracking-widest text-slate-900 dark:text-white">Kalender</span>
+                </button>
+                <!-- Menu 4 -->
+                <a href="https://santridigital.net/kangsantri-ai/" target="_blank" class="menu-card card-glass p-10 md:p-12 rounded-[3.5rem] flex flex-col items-center text-center group">
+                    <div class="w-24 h-24 bg-purple-50 dark:bg-purple-900/20 rounded-full flex items-center justify-center mb-8 shadow-inner transition-all group-hover:scale-110">
+                        <i class="fas fa-robot text-purple-600 dark:text-purple-400 text-4xl"></i>
+                    </div>
+                    <span class="font-black text-xs md:text-sm uppercase tracking-widest text-slate-900 dark:text-white">Santri Digital</span>
+                </a>
+            </div>
+
+            <div class="mt-20 flex justify-center">
+                <a href="https://www.sdnpagowan02.sch.id/" target="_blank" class="px-12 py-6 rounded-full border-2 border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-black text-xs uppercase tracking-[0.3em] flex items-center gap-5 hover:bg-emerald-500 hover:text-white hover:border-emerald-500 transition-all shadow-2xl">
+                    <i class="fas fa-globe text-xl"></i> Web Resmi Pagoda
+                </a>
+            </div>
+        </section>
+
+        <!-- PAGE 3: ISI KEGIATAN -->
+        <section id="page-kegiatan" class="page w-full max-w-5xl">
+            <div class="card-glass p-6 md:p-12 rounded-[3.5rem]">
+                <div class="flex flex-wrap items-center justify-between mb-12 gap-6">
+                    <button onclick="showPage('page-dashboard')" class="w-14 h-14 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 shadow-2xl hover:bg-emerald-500 hover:text-white transition-all">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="bg-blue-500/10 px-10 py-4 rounded-[1.5rem] border border-blue-500/20 text-blue-700 dark:text-blue-400 font-black text-xs uppercase tracking-[0.2em] shadow-sm" id="today-date-display">...</div>
+                </div>
+
+                <!-- Bagian Form dengan Efek Dark Mode -->
+                <div class="form-wrapper shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLScOu1-zcmHKlsiv0VbyQUU9oyj8RPyHvYjiekyDVUPl3LYQ_g/viewform?embedded=true" class="w-full h-full" frameborder="0">Memuat…</iframe>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 4: MATERI -->
+        <section id="page-materi" class="page w-full max-w-3xl">
+            <div class="flex items-center gap-6 mb-16">
+                <button onclick="showPage('page-dashboard')" class="w-16 h-16 flex items-center justify-center rounded-[1.5rem] bg-white dark:bg-slate-800 shadow-2xl border border-slate-50 dark:border-slate-700">
+                    <i class="fas fa-chevron-left text-emerald-600 text-xl"></i>
+                </button>
+                <h1 class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">Pusat Materi</h1>
+            </div>
+
+            <div class="grid gap-6">
+                <div onclick="showMateriDetail('puasa')" class="p-10 rounded-[3rem] bg-gradient-to-br from-emerald-500 to-teal-700 text-white cursor-pointer shadow-2xl hover:scale-[1.04] transition-all flex justify-between items-center group">
+                    <div class="flex items-center gap-10">
+                        <i class="fas fa-moon text-5xl opacity-90 group-hover:rotate-12 transition-transform"></i>
+                        <span class="text-2xl font-black tracking-tight uppercase">Puasa Ramadhan</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-white/40 text-xl"></i>
+                </div>
+                <div onclick="showMateriDetail('zakat')" class="p-10 rounded-[3rem] bg-gradient-to-br from-amber-500 to-orange-700 text-white cursor-pointer shadow-2xl hover:scale-[1.04] transition-all flex justify-between items-center group">
+                    <div class="flex items-center gap-10">
+                        <i class="fas fa-hand-holding-heart text-5xl opacity-90 group-hover:rotate-12 transition-transform"></i>
+                        <span class="text-2xl font-black tracking-tight uppercase">Zakat Fitrah</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-white/40 text-xl"></i>
+                </div>
+                <div onclick="showMateriDetail('doa')" class="p-10 rounded-[3rem] bg-gradient-to-br from-blue-500 to-indigo-700 text-white cursor-pointer shadow-2xl hover:scale-[1.04] transition-all flex justify-between items-center group">
+                    <div class="flex items-center gap-10">
+                        <i class="fas fa-pray text-5xl opacity-90 group-hover:rotate-12 transition-transform"></i>
+                        <span class="text-2xl font-black tracking-tight uppercase">Do'a Harian</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-white/40 text-xl"></i>
+                </div>
+            </div>
+
+            <div id="materi-display" class="hidden mt-16 p-10 md:p-16 rounded-[4rem] card-glass shadow-2xl border-l-[16px] border-emerald-500 animate-fadeIn">
+                <h2 id="materi-title" class="text-3xl font-black text-emerald-800 dark:text-emerald-400 mb-12 uppercase tracking-[0.2em] text-center border-b-4 border-emerald-500/10 pb-8 uppercase"></h2>
+                <div id="materi-content" class="leading-relaxed text-slate-800 dark:text-slate-200 text-base md:text-lg"></div>
+            </div>
+        </section>
+
+        <!-- PAGE 5: KALENDER -->
+        <section id="page-kalender" class="page w-full max-w-6xl">
+            <div class="flex items-center justify-between mb-12 px-4">
+                <button onclick="showPage('page-dashboard')" class="flex items-center gap-4 font-black text-emerald-600 uppercase text-xs tracking-[0.3em]">
+                    <i class="fas fa-arrow-left text-xl"></i> Beranda
+                </button>
+                <div class="flex items-center gap-5 bg-emerald-600 text-white px-8 py-4 rounded-[1.5rem] font-mono text-base font-bold shadow-2xl shadow-emerald-600/30 border border-white/20">
+                    <i class="fas fa-clock text-lg"></i> <span id="digitalClock">00:00</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <div class="lg:col-span-4">
+                    <div class="card-glass p-8 rounded-[4rem] text-center border-t-[12px] border-emerald-600 shadow-2xl">
+                        <h3 class="text-[11px] font-black uppercase tracking-[0.4em] text-slate-500 dark:text-slate-400 mb-10">Visual Edukasi</h3>
+                        <div class="w-full h-96 rounded-[3rem] bg-slate-50 dark:bg-slate-900 overflow-hidden shadow-inner relative group border-4 border-white/50 dark:border-slate-800/50">
+                            <img id="calendarPhoto" src="" class="w-full h-full object-cover opacity-0 transition-all duration-1000 group-hover:scale-105">
+                            <div id="photoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                                <i class="fas fa-image text-7xl mb-8 opacity-10"></i>
+                                <span class="text-[11px] uppercase tracking-[0.3em] font-black text-xs">Memuat Media</span>
+                            </div>
+                        </div>
+                        <p id="photoCaption" class="text-[11px] text-slate-500 dark:text-slate-400 mt-6 font-black italic uppercase tracking-widest uppercase">PAGOWAN 02 DOCUMENTATION</p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8">
+                    <div class="bg-white dark:bg-slate-800/90 rounded-[4rem] shadow-2xl overflow-hidden border border-white/20">
+                        <div class="bg-gradient-to-r from-emerald-600 to-emerald-900 p-12 text-white flex justify-between items-center shadow-2xl">
+                            <div>
+                                <h2 class="text-4xl font-black tracking-tighter mb-3" id="displayMonthYear">...</h2>
+                                <button onclick="requestGPSLocation()" class="flex items-center gap-3 text-[11px] uppercase font-black tracking-[0.2em] text-emerald-200 hover:text-white transition-all bg-white/10 px-4 py-2 rounded-full">
+                                    <i class="fas fa-location-dot"></i> <span id="locationDisplay text-xs">Deteksi Lokasi</span>
+                                </button>
+                            </div>
+                            <div class="flex gap-5">
+                                <button onclick="prevMonth()" class="w-16 h-16 flex items-center justify-center rounded-3xl bg-white/10 hover:bg-white/20 transition-all shadow-xl active:scale-90 border border-white/20"><i class="fas fa-chevron-left text-2xl"></i></button>
+                                <button onclick="nextMonth()" class="w-16 h-16 flex items-center justify-center rounded-3xl bg-white/10 hover:bg-white/20 transition-all shadow-xl active:scale-90 border border-white/20"><i class="fas fa-chevron-right text-2xl"></i></button>
+                            </div>
+                        </div>
+                        <div class="p-12">
+                            <div class="grid grid-cols-7 mb-10 text-center text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.5em] border-b-2 border-slate-100 dark:border-slate-700 pb-6">
+                                <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                            </div>
+                            <div id="calendarGrid" class="grid grid-cols-7 gap-4 sm:gap-6 min-h-[450px]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal for Holidays -->
+    <div id="modalOverlay" class="fixed inset-0 bg-slate-950/90 hidden flex items-center justify-center p-6 z-[100] backdrop-blur-md">
+        <div id="modalContent" class="bg-white dark:bg-slate-900 rounded-[4rem] shadow-2xl max-w-md w-full p-12 transform scale-95 transition-all text-center border border-white/10">
+            <div class="w-28 h-28 bg-emerald-50 dark:bg-emerald-900/40 rounded-[2.5rem] flex items-center justify-center mb-10 mx-auto text-emerald-600 shadow-inner">
+                <i class="fas fa-star-and-crescent text-5xl"></i>
+            </div>
+            <h3 id="modalTitle" class="text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight tracking-tight"></h3>
+            <p id="modalDate" class="text-xs text-emerald-600 font-black uppercase tracking-[0.4em] mb-12"></p>
+            <button onclick="closeModal()" class="w-full bg-slate-900 dark:bg-emerald-600 text-white py-6 rounded-[2rem] font-black shadow-2xl hover:brightness-110 transition-all uppercase tracking-widest text-xs">Tutup Info</button>
+        </div>
+    </div>
+
+    <div id="notif" class="fixed bottom-12 left-1/2 -translate-x-1/2 px-12 py-6 bg-emerald-600 text-white rounded-full shadow-2xl opacity-0 pointer-events-none transition-all z-[110] text-xs font-black uppercase tracking-widest">Pesan</div>
+
+    <script>
+        const storageKey = 'pagoda_master_v17_form_dark';
+        
+        const materiData = {
+            'puasa': {
+                title: 'Panduan Puasa Ramadhan',
+                content: `
+                    <div class="space-y-8">
+                        <section class="bg-emerald-50/50 dark:bg-black/20 p-8 rounded-[2.5rem] border border-emerald-500/10 shadow-sm">
+                            <h4 class="font-black text-emerald-700 dark:text-emerald-400 mb-5 flex items-center gap-4 text-sm uppercase tracking-widest leading-none"><i class="fas fa-book"></i> 1. Pengertian</h4>
+                            <p class="text-base leading-relaxed font-semibold">Puasa atau <i>Shaum</i> secara bahasa berarti menahan. Secara istilah syariat, puasa adalah menahan diri dari segala hal yang membatalkannya mulai dari terbit fajar hingga terbenam matahari.</p>
+                        </section>
+                        <section class="bg-emerald-600 text-white p-10 rounded-[3rem] shadow-2xl">
+                            <h4 class="font-black mb-6 flex items-center gap-4 uppercase text-xs tracking-[0.3em] opacity-80 uppercase leading-none"><i class="fas fa-microphone"></i> 2. Niat Puasa</h4>
+                            <p class="arabic text-center leading-[5rem] text-4xl mb-6 font-arabic drop-shadow-lg">نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هَذِهِ السَّنَةِ لِلَّهِ تَعَالَى</p>
+                            <p class="text-[11px] italic opacity-90 mb-8 text-center font-mono tracking-tight leading-relaxed text-xs">"Nawaitu shauma ghadin 'an ada'i fardhi syahri Ramadhana hadzihis sanati lillahi ta'ala."</p>
+                            <p class="text-sm font-bold border-t border-white/20 pt-8 text-center leading-loose">"Aku niat berpuasa esok hari untuk menunaikan kewajiban puasa bulan Ramadhan tahun ini karena Allah Ta'ala."</p>
+                        </section>
+                        <section class="p-8 border-4 border-emerald-500/10 rounded-[3.5rem]">
+                            <h4 class="font-black text-emerald-700 dark:text-emerald-400 mb-8 uppercase text-xs tracking-widest text-center uppercase leading-none">3. Sunnah-sunnah Puasa</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-black">
+                                <div class="bg-emerald-50 dark:bg-emerald-900/30 p-5 rounded-3xl flex items-center gap-4"><i class="fas fa-check-circle text-emerald-500 text-lg"></i> Sahur di akhir waktu</div>
+                                <div class="bg-emerald-50 dark:bg-emerald-900/30 p-5 rounded-3xl flex items-center gap-4"><i class="fas fa-check-circle text-emerald-500 text-lg"></i> Segera berbuka</div>
+                                <div class="bg-emerald-50 dark:bg-emerald-900/30 p-5 rounded-3xl flex items-center gap-4"><i class="fas fa-check-circle text-emerald-500 text-lg"></i> Berbuka kurma/air</div>
+                                <div class="bg-emerald-50 dark:bg-emerald-900/30 p-5 rounded-3xl flex items-center gap-4"><i class="fas fa-check-circle text-emerald-500 text-lg"></i> Tadarus & Sedekah</div>
+                            </div>
+                        </section>
+                    </div>
+                `
+            },
+            'zakat': {
+                title: 'Edukasi Zakat Fitrah',
+                content: `
+                    <div class="space-y-8">
+                        <section class="text-center p-10 bg-amber-500 text-white rounded-[3.5rem] shadow-2xl relative overflow-hidden">
+                            <h4 class="font-black mb-8 text-[11px] uppercase tracking-[0.4em] opacity-80 uppercase leading-none">Lafadz Niat Zakat</h4>
+                            <p class="arabic leading-loose text-4xl mb-6 font-arabic">نَوَيْتُ أَنْ أُخْرِجَ زَكَاةَ الْفِطْرِ عَنْ نَفْسِيْ فَرْضًا لِلَّهِ تَعَالَى</p>
+                            <p class="text-sm font-black border-t border-white/20 pt-8 italic leading-loose">"Aku niat mengeluarkan zakat fitrah untuk diriku sendiri, fardu karena Allah Ta'ala."</p>
+                        </section>
+                        <section class="bg-white dark:bg-black/20 p-10 rounded-[3.5rem] border border-amber-500/20 shadow-sm">
+                            <h4 class="font-black text-amber-700 dark:text-amber-400 mb-8 text-center text-xs uppercase tracking-[0.3em] uppercase leading-none">Mustahiq (8 Golongan)</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Fakir</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Miskin</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Amil</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Muallaf</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Riqab</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Gharim</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Fisabilillah</div>
+                                <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm text-xs font-black border border-amber-500/5">Ibnu Sabil</div>
+                            </div>
+                        </section>
+                    </div>
+                `
+            },
+            'doa': {
+                title: 'Do\'a Harian Ramadhan',
+                content: `
+                    <div class="space-y-8">
+                        <div class="p-10 bg-white dark:bg-slate-800 rounded-[3rem] border border-blue-500/20 shadow-2xl">
+                            <h4 class="font-black text-blue-600 mb-8 uppercase text-xs tracking-widest border-b-2 border-blue-100 dark:border-blue-900 pb-4 uppercase leading-none">Do'a Tarawih (Kamilin)</h4>
+                            <div class="arabic leading-[4.5rem] text-2xl font-arabic text-right">اَللّٰهُمَّ اجْعَلْنَا بِالْإِيْمَانِ كَامِلِيْنَ. وَلِلْفَرَائِضِ مُؤَدِّيْنَ. وَلِلصَّلَاةِ حَافِظِيْنَ. وَلِلزَّكَاةِ فَاعِلِيْنَ. وَلِمَا عِنْدَكَ طَالِبِيْنَ...</div>
+                        </div>
+                        <div class="p-10 bg-white dark:bg-slate-800 rounded-[3rem] border border-indigo-500/20 shadow-2xl">
+                            <h4 class="font-black text-indigo-600 mb-8 uppercase text-xs tracking-widest border-b-2 border-indigo-100 dark:border-indigo-900 pb-4 uppercase leading-none">Do'a Qunut Subuh</h4>
+                            <div class="arabic text-2xl leading-[4.5rem] font-arabic text-right">اَللّٰهُمَّ اهْدِنِىْ فِيْمَنْ هَدَيْتَ، وَعَافِنِى فِيْمَنْ عَافَيْتَ، وَتَوَلَّنِىْ فِيْمَنْ تَوَلَّيْتَ، وَبَارِكْ لِىْ فِيْمَا اَعْطَيْتَ...</div>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        const monthImages = [
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjM0in2-ep0y1jbxwpR_1jUjfeW12NQQ6msJjBGiWCZLHjmAr2Cv38I2KMXIuQSHpNbTMNzu7-i-nLWDEWRcBfBpoynefYWiHNcJQ5AeVIW2b_9CObL69EalNAnaUyKcUd8srKAmqcEoCdzsZVUObWWM92kYliB4g60javgMRzTqqDNABNBWpfkWbt-5ao/s1072/KAL%202.jpeg", 
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjbFQ1kp3El12N9RdZiovgulD_Ra5e2vHxjagS9O5LRJaK8xu2BjIkmaV7Uvw8XT2_6qtZXYZBw5gsuOXaVV7Gl0optbqIMfOJCRsrHWvSO-WFKYymUN0k_PNknE2vd_Gf9v-w3I4LwWcVuAfGcymFpcMPyFrMXmjPBBIXh4Gh5I4lUs7EaNmspcsI8xR0/s1069/KAL%203.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgPrYP2MgZtXu_eE8CvP5bETkJjfcFWU1yoJicX3KH9ucOk-INh2jPrUKBth9K8KXj_tuLDgqEGBMOgiKvijIW8zAD3M_jRHpOLJikCcgi3T8ZipCjo3VmjGCRZoPcRfoM7Wgs9ATEOh_lnVkLU1boifCgIXTf0Ku0taJPEnjUsMbMh2AriJrywuJrT7v4/s1070/KAL%204.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfYJ3Xo07UkkEVbbPo84VW_cG8xqEcgNh7s5e-V20tC-BvKqeQBMgvjitJqMW0-CYbb8HPTy4pgdwla2yIYaTOQg7GfnDe3-7N97sd6c-uZUrgZkSvuKKKYO3jMUQvEtbPKL5SEqaIq6Aq0Zz7XwpeXm48mwvW-dGE3zTBzpvzYzXyTrvBuQlez4tFzuY/s1280/KAL%205.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjgAUlBdpwFQHNf1tqenoE-DUj31OU9CXSuu8ArKIlSnJgc4543-qLoy2G5Bag_JRoSdR64QnALY6xiK6X6ESKK2SjKGlBFM2_9t13sRHDSemKcQ2NafQ-IqeRFmwne5Agwn3mhgQDEILyqhALnDi_xp3ErAX1Aq-gxNp9VtbUNfkaF13z0gtRX-oprS3Q/s347/6.jpg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgURBr_qX-GkSAijT4CTMt6q2LRohCA2rmu9yl9uCx8NQj6JXViNaIPbcaReyoOiOOuYUeepiWwLDxu7gWuJDMReGyfkJfD3bobjDhjnc2ViqCt-VqhJCKhz2EdjUm1aiHSHesa5GA_tOiBbLCyfZKc-LLCzuoGGEqN_B_DROMMl8gbfnRpByDLEkUs7po/s1080/WhatsApp%20Image%202025-12-28%20at%2021.23.48.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgf_6XTm5rSjN2WOvLWR83NlcAVgpGEN7PKDa2hPmUyQPuF3AJa90MOM3aEoPXH_G8wibqKK_cPJSVDTSyeBdqGTFuT_mZaQTyBGA8RT0AcJhL0nhepkc43heiRTRP4aeLvp6fgOs6NVPOJJLDtw9LnF0bgVhe4n9QCuMX8JyjOLoZ6TFSQIfJEofzQwnM/s1080/KAL%208.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhbOIRratm1tM34NZ4U83PS7x8vf2cFltd8RuP6EceOI-iXdLKx4szLT8zolSm9zMkKiBf3ggBSWm2CwQw0hpCqcOwJG_KhqIcjlbAOowP7E_Nex1gHl2kMwbwLAt3lwJbUOLFgQd50skIl8wBVHTWK6KZ0UQy7U2RmcTIT83bWS-fgnt1RTt_4Oo6Vltg/s1080/KAL%209.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiYsqDXY8CLP1LHXhEnqnnYWU_5UvdxNxA-15utT-QY3DyHv4YWNVw_5f5LUq-NG5c0XLWr4V6tKN9BT9qhJpERsxakz8m76ow2icJdEgPJkx_GGKHHOzt_YzRacxNn-ja1UbiCCrfjflM6uHwACrKFYQLvYlPeMUyKCpFhscXlSfUloYjSfpANiNh5WSk/s1080/KAL%2010.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4D7wNnirnJIeR7cnZHYx9gSDerXldHn0pdPTwsaGgJzDygH4drGXp6N6vgP4smNp906d7mlMXvE4lH-9T3AwOsyhPi1er3YDvts3Y_QWVd-WrFbnD7QRZ2YaAY0MDBzD4QISt_Rq8TDAi6r0B4LokK4fuP-p9_38qnaG9OLVh-_bOku0vWdYaPeaaTSE/s1080/KAL%2012.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgt_Rc5QIRD5qtEC6jocSWwIGF81-7A08MqWFrfW7cosQSTbAY-mHRmhx8ZHOdwqoS7a5jmcC3S3uczaXaF6F-i5FT6KMC6YpcHeVS7I8TB84gzj4AEvSlXePQIEkALPIJ7PY4RrmyiGyyfN1WKM6hJKhL5KlsoK79H4-FGR2WmY2kAAY_VJKjEMcrN9Bs/s1080/KAL%2011.jpeg",
+            "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEieCejt78UtHJOXq3-16rQhMVBRBhalUkDKxQgwzHaLExc8ld52S1c2l9_HFg9UVjcNl_CEt0jbcVQJ5Uc5_-msV5gf8vyMQvT8CAyCBgT4D-GpiFteq4EK_8SeT797XwYH993GBr2S4fog3fwTEsRuJcyR8sxM4VxWPvztjKYvl4J8sXRbZgVNeedV-TA/s1056/KAL%201.jpeg"
+        ];
+
+        const holidays2026 = {
+            "2026-01-01": "Tahun Baru 2026", "2026-01-16": "Isra Mikraj", "2026-02-17": "Tahun Baru Imlek", 
+            "2026-03-19": "Hari Suci Nyepi", "2026-03-21": "Hari Raya Idulfitri", "2026-03-22": "Idulfitri Hari ke-2",
+            "2026-04-03": "Wafat Yesus Kristus", "2026-05-01": "Hari Buruh", "2026-05-27": "Hari Raya Iduladha",
+            "2026-06-01": "Hari Lahir Pancasila", "2026-06-16": "Tahun Baru Islam", "2026-08-17": "HUT RI ke-81"
+        };
+
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        let currentMonth = new Date().getMonth();
+        const year = 2026;
+
+        window.onload = () => {
+            if (localStorage.getItem('pagoda_started')) renderDashboard();
+            else showPage('page-login');
+            
+            setInterval(() => {
+                const now = new Date();
+                const clock = document.getElementById('digitalClock');
+                if (clock) clock.innerText = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            }, 1000);
+            fetchAutoLocation();
+        };
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('light')) {
+                html.classList.replace('light', 'dark');
+                icon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                html.classList.replace('dark', 'light');
+                icon.classList.replace('fa-sun', 'fa-moon');
+            }
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => { 
+                p.classList.remove('active'); 
+                p.style.display = 'none'; 
+            });
+            const target = document.getElementById(pageId);
+            target.style.display = 'block';
+            setTimeout(() => target.classList.add('active'), 50);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            if (pageId === 'page-kalender') renderCalendar(currentMonth);
+            if (pageId === 'page-kegiatan') updateActivityDate();
+        }
+
+        function handleStart() {
+            localStorage.setItem('pagoda_started', 'true');
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const el = document.getElementById('display-nama');
+            if (el) el.innerText = `Siswa-Siswi Hebat SDN Pagowan 02`;
+            showPage('page-dashboard');
+        }
+
+        function updateActivityDate() {
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const now = new Date();
+            const el = document.getElementById('today-date-display');
+            if (el) el.innerText = `${days[now.getDay()]}, ${now.getDate()} ${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+        }
+
+        function renderCalendar(monthIdx) {
+            const grid = document.getElementById('calendarGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            document.getElementById('displayMonthYear').innerText = `${monthNames[monthIdx]} ${year}`;
+            
+            const img = document.getElementById('calendarPhoto');
+            img.style.opacity = '0';
+            setTimeout(() => {
+                img.src = monthImages[monthIdx];
+                img.onload = () => {
+                    img.style.opacity = '1';
+                    const ph = document.getElementById('photoPlaceholder');
+                    if (ph) ph.classList.add('hidden');
+                };
+            }, 100);
+
+            const firstDay = new Date(year, monthIdx, 1).getDay();
+            const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+            
+            for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = "aspect-square flex items-center justify-center text-xs sm:text-sm font-black rounded-2xl transition-all border border-transparent hover:bg-emerald-500 hover:text-white cursor-pointer select-none dark:text-slate-300";
+                cell.innerText = day;
+
+                if (new Date(year, monthIdx, day).getDay() === 0) cell.classList.add('text-red-500');
+                if (holidays2026[dateStr]) {
+                    cell.classList.add("holiday");
+                    cell.onclick = () => showModal(holidays2026[dateStr], `${day} ${monthNames[monthIdx]} ${year}`);
+                }
+                grid.appendChild(cell);
+            }
+        }
+
+        function prevMonth() { if (currentMonth > 0) { currentMonth--; renderCalendar(currentMonth); } }
+        function nextMonth() { if (currentMonth < 11) { currentMonth++; renderCalendar(currentMonth); } }
+
+        async function fetchAutoLocation() {
+            try {
+                const res = await fetch('https://ipwho.is/');
+                const data = await res.json();
+                const el = document.getElementById('locationDisplay');
+                if (data.success && el) el.innerText = data.city;
+            } catch (e) {}
+        }
+
+        function requestGPSLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (pos) => {
+                    try {
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+                        const d = await res.json();
+                        const el = document.getElementById('locationDisplay');
+                        if (el) el.innerText = d.address.city || d.address.town || "Lokasi Anda";
+                    } catch (e) {}
+                });
+            }
+        }
+
+        function showMateriDetail(key) {
+            const data = materiData[key];
+            const display = document.getElementById('materi-display');
+            document.getElementById('materi-title').innerText = data.title;
+            document.getElementById('materi-content').innerHTML = data.content;
+            display.classList.remove('hidden');
+            display.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showModal(title, date) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDate').innerText = date;
+            const over = document.getElementById('modalOverlay');
+            over.classList.remove('hidden');
+            setTimeout(() => document.getElementById('modalContent').classList.replace('scale-95', 'scale-100'), 10);
+        }
+
+        function closeModal() {
+            document.getElementById('modalContent').classList.replace('scale-100', 'scale-95');
+            setTimeout(() => document.getElementById('modalOverlay').classList.add('hidden'), 150);
+        }
+    </script>
+</body>
+</html>
